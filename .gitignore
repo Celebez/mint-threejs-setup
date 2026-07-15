@@ -1,0 +1,7 @@
+# token stores (per-user secrets)
+mcp-tokens/
+*.token
+.env
+
+# downloaded assets (generated at runtime)
+mint_3d/

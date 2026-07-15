@@ -1,7 +1,7 @@
-# Headless OAuth MCP wiring on Hermes (no browser on the VPS)
+# Headless OAuth MCP wiring on Hermes (no browser on the host)
 
 Use when adding an OAuth-protected MCP server (e.g. Mint MCP) from a headless
-VPS where `hermes mcp login <name>` fails with:
+host where `hermes mcp login <name>` fails with:
 "non-interactive environment and no cached tokens found".
 
 ## Symptoms
@@ -85,12 +85,12 @@ from the redirect, then auto-exchanges it.
 
 CRITICAL: the approving browser must be able to reach that loopback. The
 localhost callback only works if the browser runs on the SAME machine as the
-VPS listener. If the user's browser is elsewhere (their laptop, VPS is remote):
+listener. If the user's browser is elsewhere:
 - Prefer the OOB / device-code style: Mint's register endpoint accepted
   `urn:ietf:wg:oauth:2.0:oob` as a redirect_uri. OR
 - Have the user open the URL, approve, and paste the resulting `code` (or full
   redirect URL) back to you; you exchange it server-side. Do NOT rely on a
-  VPS-side loopback the user's browser can't hit.
+  loopback the user's browser can't hit.
 
 ## Step 6 — exchange code for tokens
 POST to token_endpoint:
@@ -122,7 +122,7 @@ After writing, `hermes mcp test mint-mcp` should connect.
 ## Pitfalls
 - `patch` tool cannot touch config.yaml — use Python `open()`.
 - `hermes mcp login` is useless headless; do the OAuth exchange yourself.
-- Loopback callback only works if the approving browser shares the VPS's
+- Loopback callback only works if the approving browser shares the host's
   localhost; otherwise use OOB / manual code paste.
 - Never hardcode a bearer token in config.yaml; Hermes manages it via the
   mcp-tokens file. Re-auth later with `hermes mcp reauth mint-mcp --all`.

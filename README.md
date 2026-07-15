@@ -19,7 +19,7 @@
 
 | Path | Contents |
 |------|----------|
-| `skills/mint-mcp-3d-engine/` | Hermes skill: wiring Mint MCP + OAuth bearer flow, headless VPS recipe, working scripts |
+| `skills/mint-mcp-3d-engine/` | Hermes skill: wiring Mint MCP + OAuth bearer flow, headless-host recipe, working scripts |
 | `skills/mint-threejs-skills/` | Mint's official Three.js skill suite (app/game directors, visual/interaction systems, QA, debug) |
 | `scripts/mint_generate.py` | Generate a model via Mint MCP and download the GLB |
 | `scripts/mint_refresh_token.py` | OAuth token auto-refresh (run on a cron before expiry) |
@@ -97,7 +97,7 @@ hermes mcp login mint-mcp
 A browser opens → log in to Mint → approve the scopes
 (`mint:read`, `mint:generate:start`, `mint:generate:approve`). Done.
 
-### Headless VPS (no browser on the box)
+### Headless host (no browser on the box)
 
 `hermes mcp login` fails on a non-interactive host. Run the OAuth exchange
 yourself: DCR + PKCE + token exchange, then drop the token at
@@ -106,9 +106,9 @@ including a reusable loopback listener, is in
 [`skills/mint-mcp-3d-engine/references/headless-oauth-recipe.md`](skills/mint-mcp-3d-engine/references/headless-oauth-recipe.md).
 
 > ⚠️ **Key gotcha:** the approving browser MUST run on the **same host** as the
-> listener (e.g. the VPS's fluxbox/VNC desktop), not your laptop. The
-> `redirect_uri` is `http://127.0.0.1:8731/callback`; a laptop browser
-> redirects to its own localhost and the code is single-use — it gets burned.
+> listener, not a different machine. The `redirect_uri` is a loopback address; a
+> browser on another machine redirects to its own localhost and the code is
+> single-use — it gets burned.
 
 Verify:
 
@@ -173,7 +173,7 @@ The skill presents an **implementation plan for approval before building**
 - Connecting the MCP endpoint is **free** (just OAuth login).
 - Every generation consumes **Credits** (paid plan, or trial/bonus/referral at
   signup). No unlimited free tier.
-- No local GPU models to install — perfect for headless/VPS prototyping.
+- No local GPU models to install — perfect for headless prototyping.
 
 ---
 

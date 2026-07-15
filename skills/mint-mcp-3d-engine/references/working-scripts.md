@@ -22,8 +22,8 @@ params = {"response_type":"code","client_id":cid,"redirect_uri":"http://127.0.0.
 print("AUTH_URL:", "https://mcp.mint.gg/oauth/authorize?"+urllib.parse.urlencode(params))
 ```
 
-## B. Loopback listener + token exchange (runs on VPS)
-Open AUTH_URL in the **VPS browser** (fluxbox). Listener catches `?code=`, exchanges, saves token.
+## B. Loopback listener + token exchange (runs on the host)
+Open AUTH_URL in a browser on the SAME host that runs the listener. Listener catches `?code=`, exchanges, saves token.
 ```python
 import http.server, socketserver, urllib.parse, threading, json, os
 VERIFIER = open("/tmp/mint_pkce.txt").read().strip()
@@ -38,8 +38,8 @@ def exchange():
         headers={"Content-Type":"application/x-www-form-urlencoded"}), timeout=20)
     tokens = json.loads(r.read().decode())
     tokens["client_id"] = CLIENT_ID
-    os.makedirs("/home/ubuntu/.hermes/mcp-tokens", exist_ok=True)
-    p = "/home/ubuntu/.hermes/mcp-tokens/mint-mcp.json"
+    os.makedirs(os.path.expanduser("~/.hermes/mcp-tokens"), exist_ok=True)
+    p = os.path.expanduser("~/.hermes/mcp-tokens/mint-mcp.json")
     json.dump(tokens, open(p,"w"), indent=2); os.chmod(p, 0o600)
     print("TOKENS_SAVED", p)
 class H(http.server.BaseHTTPRequestHandler):
@@ -57,7 +57,7 @@ srv = socketserver.TCPServer(("127.0.0.1",8731), H); srv.serve_forever()
 ## C. JSON-RPC caller
 ```python
 import json, urllib.request
-tok = json.load(open("/home/ubuntu/.hermes/mcp-tokens/mint-mcp.json"))["access_token"]
+tok = json.load(open(os.path.expanduser("~/.hermes/mcp-tokens/mint-mcp.json")))["access_token"]
 HDR = {"Authorization":f"Bearer {tok}","Content-Type":"application/json",
        "Accept":"application/json, text/event-stream"}
 URL="https://mcp.mint.gg/mcp"

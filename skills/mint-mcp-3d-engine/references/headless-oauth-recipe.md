@@ -1,4 +1,4 @@
-# Headless OAuth completion recipe (generic for OAuth-protected MCP on a VPS)
+# Headless OAuth completion recipe (generic for OAuth-protected MCP on a headless host)
 
 Use when `hermes mcp login <name>` fails with "non-interactive environment and no
 cached tokens found" — i.e. the Hermes box has no browser to complete the OAuth
@@ -51,7 +51,7 @@ def exchange():
         req = urllib.request.Request(TOKEN_URL, data=body,
             headers={"Content-Type":"application/x-www-form-urlencoded"})
         tokens = json.loads(urllib.request.urlopen(req, timeout=20).read().decode())
-        d = "/home/ubuntu/.hermes/mcp-tokens"; os.makedirs(d, exist_ok=True)
+        d = os.path.expanduser("~/.hermes/mcp-tokens"); os.makedirs(d, exist_ok=True)
         tokens["client_id"] = CLIENT_ID
         json.dump(tokens, open(f"{d}/<name>.json","w"), indent=2)
         os.chmod(f"{d}/<name>.json", 0o600)
@@ -73,7 +73,8 @@ class H(http.server.BaseHTTPRequestHandler):
 srv = socketserver.TCPServer(("127.0.0.1",8731), H)
 print("AUTH_URL:", AUTH_URL); srv.serve_forever()
 ```
-Run with `python3 listener.py &` (background), then open AUTH_URL in the VPS browser.
+Run with `python3 listener.py &` (background), then open AUTH_URL in a browser
+on the SAME host that runs the listener.
 
 ## Step 4 — Token file format (Hermes mcp-tokens)
 `~/.hermes/mcp-tokens/<server_name>.json` is read by Hermes' MCP OAuth client
@@ -82,10 +83,11 @@ always store an absolute `expires_at = time.time() + expires_in`. Schema is the
 MCP SDK `OAuthToken` (access_token, token_type, expires_in, refresh_token, scope).
 
 ## Pitfalls
-- **Open AUTH_URL in a browser ON the VPS** (fluxbox/VNC), not your laptop. The
-  `redirect_uri` is `127.0.0.1:8731`; a local-laptop browser redirects to ITS OWN
-  localhost, the VPS listener never sees the code, and any code you copy/paste is
-  single-use and gets burned on a mismatched exchange.
+- **Open AUTH_URL in a browser ON the SAME host** that runs the listener, not a
+  different machine. The `redirect_uri` is a loopback address; a browser on
+  another machine redirects to ITS OWN localhost, the listener never sees the
+  code, and any code you copy/paste is single-use and gets burned on a
+  mismatched exchange.
 - **Code is single-use.** A failed exchange ("PKCE verification failed" / "already
   used") consumes it. Rebuild AUTH_URL with a FRESH verifier+challenge and re-auth.
 - **Keep verifier == challenge pair.** Regenerating the verifier after building the

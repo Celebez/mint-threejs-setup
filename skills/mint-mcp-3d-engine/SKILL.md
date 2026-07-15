@@ -45,22 +45,23 @@ mcp_servers:
 
 The endpoint is OAuth-protected (returns 401 `missing_bearer` until authorized).
 
-**Headless VPS gotcha:** `hermes mcp add ... --auth oauth` and `hermes mcp login`
-BOTH fail on a non-interactive host ("non-interactive environment and no cached
-tokens"). On a headless box you must run the OAuth exchange yourself (DCR +
-PKCE + token exchange) and drop the token into Hermes' token store. Full
-step-by-step + a reusable loopback-listener script is in
-`references/headless-oauth-recipe.md`. Key points:
+**Headless / non-interactive host gotcha:** `hermes mcp add ... --auth oauth`
+and `hermes mcp login` BOTH fail on a non-interactive host ("non-interactive
+environment and no cached tokens"). On a headless box you must run the OAuth
+exchange yourself (DCR + PKCE + token exchange) and drop the token into
+Hermes' token store. Full step-by-step + a reusable loopback-listener script is
+in `references/headless-oauth-recipe.md`. Key points:
 - Use Python `open()` to inject the `mint-mcp:` block (the `patch` tool refuses
   to write `~/.hermes/config.yaml`). Keep `auth: oauth` or `hermes mcp login`
   says "not configured for OAuth".
 - Token store path: `$HERMES_HOME/mcp-tokens/mint-mcp.json` (mode 0o600);
   store `expires_at = now + expires_in` or Hermes recomputes a stale TTL.
-- **The approving browser MUST run on the VPS** (fluxbox/VNC desktop), not your
-  laptop. `redirect_uri` is `127.0.0.1:8731`; a laptop browser redirects to its
-  OWN localhost, the VPS listener never sees the code, and any code you copy is
-  single-use and gets burned on a mismatched exchange. OOB (`urn:ietf:wg:oauth:2.0:oob`)
-  is usually stripped by the IdP's DCR — prefer the loopback.
+- **The approving browser MUST run on the SAME host** that runs the loopback
+  listener, not a different machine. `redirect_uri` is a loopback address; a
+  browser on another machine redirects to ITS OWN localhost, the listener never
+  sees the code, and any code you copy is single-use and gets burned on a
+  mismatched exchange. OOB (`urn:ietf:wg:oauth:2.0:oob`) is usually stripped by
+  the IdP's DCR — prefer the loopback.
 - **Authorization code is single-use.** A failed exchange ("PKCE verification
   failed" / "already used") consumes it — rebuild AUTH_URL with a FRESH
   verifier+challenge and re-auth. Always keep `verifier` == the challenge baked
